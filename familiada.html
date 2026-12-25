@@ -80,6 +80,8 @@ canvas { display: block; }
    To szkic pytań, a punkty są wymyślone.
    ===================================================================== */
 const PYTANIA = [
+  { pytanie: "Co Tadeusz trzyma w garażu?",
+    odpowiedzi: [["WĘDKI", 32], ["MOTOR", 24], ["SAMOCHÓD", 18], ["PRZEDŁUŻACZ", 12], ["PIWO", 8], ["OPONY", 4]] },
   { pytanie: "Podaj potrawę, której nie może zabraknąć na wigilijnym stole.",
     odpowiedzi: [["KARP", 34], ["BARSZCZ", 26], ["PIEROGI", 19], ["ŚLEDZIE", 9], ["KUTIA", 6], ["KOMPOT Z SUSZU", 4]] },
   { pytanie: "Co robimy zaraz po wigilijnej kolacji?",
@@ -324,6 +326,48 @@ function publicView(s) {
 
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
 
+/* ---------- dźwięki ----------
+   Tworzone na żywo, bez plików. Gra je okno prowadzącego, bo tam padają
+   kliknięcia, bez których przeglądarka nie pozwala na dźwięk. */
+const Sound = {
+  ctx: null, muted: false,
+  ready() {
+    this.ctx ||= new AudioContext();
+    if (this.ctx.state === "suspended") this.ctx.resume();
+    return this.ctx;
+  },
+  tone(out, type, freq, at, peak, length) {
+    const c = this.ctx, o = c.createOscillator(), g = c.createGain();
+    o.type = type; o.frequency.value = freq;
+    g.gain.setValueAtTime(0, at);
+    g.gain.linearRampToValueAtTime(peak, at + .005);
+    g.gain.exponentialRampToValueAtTime(.0001, at + length);
+    o.connect(g).connect(out); o.start(at); o.stop(at + length);
+  },
+  // Odsłonięcie: jasny dzwonek
+  reveal() {
+    if (this.muted) return;
+    const c = this.ready(), t = c.currentTime + .02;
+    [[1, .3, 1.3], [2, .12, .9], [3.01, .07, .5], [5.4, .04, .25]].forEach(([k, peak, len]) => this.tone(c.destination, "sine", 1175 * k, t, peak, len));
+  },
+  // Błąd: niski, szorstki brzęczyk
+  strike() {
+    if (this.muted) return;
+    const c = this.ready(), t = c.currentTime + .02, len = .85;
+    const g = c.createGain(), f = c.createBiquadFilter();
+    f.type = "lowpass"; f.frequency.value = 1500;
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(.2, t + .01);
+    g.gain.setValueAtTime(.2, t + len - .06);
+    g.gain.linearRampToValueAtTime(0, t + len);
+    f.connect(g).connect(c.destination);
+    [["sawtooth", 98], ["sawtooth", 103.5], ["square", 147]].forEach(([type, freq]) => {
+      const o = c.createOscillator(); o.type = type; o.frequency.value = freq;
+      o.connect(f); o.start(t); o.stop(t + len);
+    });
+  },
+};
+
 /* ---------- okno tablicy ---------- */
 function runBoard() {
   document.title = "Familiada: tablica";
@@ -391,10 +435,10 @@ function runHost() {
     </section><aside>
       <div class="preview"><canvas></canvas></div>
       <div class="teams"></div>
-      <div class="row"><button class="ttl"></button><button class="reset">Nowa gra</button></div>
+      <div class="row"><button class="ttl"></button><button class="reset">Nowa gra</button><button class="snd"></button></div>
       <p class="small">Klawisze: 1–6 odsłania odpowiedź, X to błąd, Z cofa ostatni ruch. Gra zapisuje się w tej przeglądarce, więc odświeżenie okna niczego nie kasuje.</p>
     </aside></main></div>`;
-  const $ = s => document.querySelector(s), KEY = "familiada-2";
+  const $ = s => document.querySelector(s), KEY = "familiada-3";
   const preview = new Lamps($(".preview canvas"), COLS, ROWS, 5);
   let state = newGame(), past = [], board = null, seen = 0;
   try {
@@ -408,6 +452,7 @@ function runHost() {
     ACTIONS[name](state, arg);
     if (JSON.stringify(state) === before) return;
     past.push(before); if (past.length > 200) past.shift();
+    if (name === "reveal" || name === "strike") Sound[name]();
     render();
   }
   function undo() { if (past.length) { state = JSON.parse(past.pop()); render(); } }
@@ -436,6 +481,9 @@ function runHost() {
   $(".undo").onclick = undo;
   $(".ttl").onclick = () => act("title");
   $(".reset").onclick = () => act("reset");
+  const sound = () => { $(".snd").textContent = Sound.muted ? "Włącz dźwięk" : "Wycisz dźwięk"; };
+  $(".snd").onclick = () => { Sound.muted = !Sound.muted; sound(); };
+  sound();
   const teams = [0, 1].map(t => {
     const name = el("input", { maxLength: 24, onchange: e => act("name", [t, e.target.value]) });
     const score = el("input", { type: "number", min: 0, max: 9999, onchange: e => act("score", [t, +e.target.value]) });
