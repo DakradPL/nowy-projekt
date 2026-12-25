@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rodzinna Familiada</title>
+<style>
+:root {
+  --blue: #1b36a3; --blue-deep: #0d1c5e; --lamp: #ffd42a; --panel: #0c0b08;
+  --ink: #131a3a; --muted: #56608a; --line: #c9cfe4; --ground: #edf0f8; --red: #c4212f;
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; font-family: "Trebuchet MS", "Segoe UI", system-ui, sans-serif; color: var(--ink); }
+canvas { display: block; }
+
+/* ---------- tablica (telewizor) ---------- */
+.board { width: 100vw; height: 100vh; overflow: hidden; background: var(--blue); display: grid; place-items: center; }
+.board .stage { --u: min(1vw, 1.7778vh); width: calc(100 * var(--u)); height: calc(56.25 * var(--u)); padding: calc(1.6 * var(--u)) calc(4 * var(--u)); display: grid; grid-template-rows: 1fr auto; gap: calc(1.4 * var(--u)); }
+.board .top { display: grid; grid-template-columns: 1fr auto 1fr; align-items: end; gap: calc(3 * var(--u)); }
+.board .side { display: flex; align-items: center; gap: calc(1.4 * var(--u)); min-width: 0; }
+.board .side.b { flex-direction: row-reverse; }
+.board .name { flex: 1; min-width: 0; overflow-wrap: anywhere; font-weight: 700; line-height: 1.1; font-size: calc(2.7 * var(--u)); color: #fff; }
+.board .side.b .name { text-align: right; }
+.board .side.active .name { color: var(--lamp); }
+.board .lamps { background: var(--panel); border-radius: calc(.5 * var(--u)); border: calc(.25 * var(--u)) solid var(--blue-deep); }
+.board .side .lamps { width: calc(15 * var(--u)); flex: none; }
+.board .side.active .lamps { border-color: var(--lamp); }
+.board .pot { text-align: center; color: #fff; font-weight: 700; font-size: calc(1.7 * var(--u)); }
+.board .pot .lamps { width: calc(15 * var(--u)); margin-top: calc(.4 * var(--u)); }
+.board .main { width: 100%; }
+.board .hint { position: fixed; left: 50%; bottom: 3vh; transform: translateX(-50%); max-width: 90vw; background: #fff; color: var(--ink); padding: 10px 18px; border-radius: 6px; font-size: 18px; }
+.board.full { cursor: none; }
+.board.full .hint { display: none; }
+
+/* ---------- okno prowadzącego ---------- */
+.host { min-height: 100vh; background: var(--ground); }
+.host header { background: var(--blue-deep); color: #fff; padding: 12px 20px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; }
+.host h1 { font-size: 20px; margin: 0; margin-right: auto; }
+.host .link { font-size: 15px; }
+.host button, .host input, .host select { font: inherit; }
+.host button { border: 1px solid var(--line); background: #fff; color: var(--ink); border-radius: 6px; padding: 9px 14px; cursor: pointer; }
+.host button:hover:not(:disabled) { border-color: var(--blue); }
+.host button:disabled { opacity: .45; cursor: default; }
+.host button.go { background: var(--blue); border-color: var(--blue); color: #fff; font-weight: 700; }
+.host button.err { background: var(--red); border-color: var(--red); color: #fff; font-weight: 700; }
+.host :focus-visible { outline: 3px solid var(--lamp); outline-offset: 2px; box-shadow: 0 0 0 2px var(--ink); }
+.host main { max-width: 1240px; margin: 0 auto; padding: 18px 20px 40px; display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 24px; }
+@media (max-width: 860px) { .host main { grid-template-columns: minmax(0, 1fr); } }
+.host .row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.host select { padding: 8px; border: 1px solid var(--line); border-radius: 6px; background: #fff; color: var(--ink); max-width: 100%; }
+.host .q { font-size: 27px; line-height: 1.25; margin: 16px 0; text-wrap: balance; }
+.host .answers { display: grid; gap: 8px; margin: 0 0 18px; padding: 0; list-style: none; }
+.host .answers button { width: 100%; display: grid; grid-template-columns: 28px 1fr auto auto; gap: 12px; align-items: center; text-align: left; font-size: 19px; padding: 12px 16px; }
+.host .answers button.up { opacity: 1; background: #fff3bd; border-color: #d9b412; }
+.host .answers .n { color: var(--muted); }
+.host .answers .state { font-size: 14px; color: var(--muted); }
+.host .answers .pts { font-weight: 700; font-variant-numeric: tabular-nums; min-width: 2ch; text-align: right; }
+.host .now { background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; }
+.host .now p { margin: 0 0 12px; font-size: 17px; line-height: 1.4; }
+.host .teams { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 18px 0; }
+.host .team { background: #fff; border: 2px solid var(--line); border-radius: 8px; padding: 12px; min-width: 0; }
+.host .team.active { border-color: var(--blue); }
+.host .team label { display: block; font-size: 14px; color: var(--muted); }
+.host .team input { width: 100%; border: 1px solid var(--line); border-radius: 5px; padding: 7px 8px; margin: 3px 0 10px; background: #fff; color: var(--ink); }
+.host .team .x { color: var(--red); font-weight: 700; min-height: 1.4em; }
+.host .preview { background: var(--panel); border-radius: 6px; padding: 4px; }
+.host .preview canvas { width: 100%; }
+.host .small { font-size: 14px; color: var(--muted); line-height: 1.5; }
+</style>
+</head>
+<body>
+
+<script>
+/* =====================================================================
+   PYTANIA
+   Każda odpowiedź: ["TEKST", punkty]. Najwyżej 6 odpowiedzi w pytaniu
+   i najwyżej 18 znaków w odpowiedzi, bo tyle mieści tablica.
+   To pytania na próbę, a punkty są wymyślone.
+   ===================================================================== */
+const PYTANIA = [
+  { pytanie: "Podaj potrawę, której nie może zabraknąć na wigilijnym stole.",
+    odpowiedzi: [["KARP", 34], ["BARSZCZ", 26], ["PIEROGI", 19], ["ŚLEDZIE", 9], ["KUTIA", 6], ["KOMPOT Z SUSZU", 4]] },
+  { pytanie: "Co robimy zaraz po wigilijnej kolacji?",
+    odpowiedzi: [["OTWIERAMY PREZENTY", 41], ["ŚPIEWAMY KOLĘDY", 23], ["OGLĄDAMY TELEWIZJĘ", 14], ["PASTERKA", 12], ["ZMYWAMY NACZYNIA", 7]] },
+  { pytanie: "Co zabierasz ze sobą na plażę?",
+    odpowiedzi: [["RĘCZNIK", 36], ["KREM Z FILTREM", 22], ["PARAWAN", 15], ["WODĘ", 11], ["OKULARY", 8], ["KSIĄŻKĘ", 5]] },
+  { pytanie: "Podaj powód spóźnienia do pracy.",
+    odpowiedzi: [["KORKI", 37], ["ZASPANIE", 31], ["AUTOBUS", 14], ["AWARIA AUTA", 9], ["DZIECI", 6]] },
+  { pytanie: "Czego najczęściej szukamy w domu?",
+    odpowiedzi: [["KLUCZY", 39], ["TELEFONU", 25], ["PILOTA", 17], ["OKULARÓW", 10], ["SKARPETEK", 6]] },
+];
+</script>
+
+<script>
+"use strict";
+
+/* ---------- czcionka z lampek, 5 x 7 ---------- */
+const FONT = {};
+`A 0E11111F111111
+B 1E11111E11111E
+C 0E11101010110E
+D 1E11111111111E
+E 1F10101E10101F
+F 1F10101E101010
+G 0E11101711110F
+H 1111111F111111
+I 0E04040404040E
+J 0702020202120C
+K 11121418141211
+L 1010101010101F
+M 111B1515111111
+N 11111915131111
+O 0E11111111110E
+P 1E11111E101010
+Q 0E11111115120D
+R 1E11111E141211
+S 0F10100E01011E
+T 1F040404040404
+U 1111111111110E
+V 11111111110A04
+W 1111111515150A
+X 11110A040A1111
+Y 11110A04040404
+Z 1F01020408101F
+Ł 08080A0C18080F
+0 0E11111111110E
+1 040C040404040E
+2 0E11010204081F
+3 1F02040201110E
+4 02060A121F0202
+5 1F101E0101110E
+6 0608101E11110E
+7 1F010204080808
+8 0E11110E11110E
+9 0E11110F01020C
+- 0000001F000000
+. 00000000000C0C
+, 000000000C0408
+? 0E110102040004
+! 04040404040004
+/ 01010204081010
+' 04040800000000
+: 000C0C000C0C00
+& 0C12140815120D
++ 0004041F040400`.split("\n").forEach(l => {
+  FONT[l[0]] = l.slice(2).match(/../g).map(h => parseInt(h, 16));
+});
+// Znaki diakrytyczne: litera bazowa, dwa rzędy nad nią i dwa pod nią.
+const ACCENTS = {
+  "Ą": ["A", 0, 0, 2, 3], "Ę": ["E", 0, 0, 2, 3],
+  "Ć": ["C", 2, 4, 0, 0], "Ń": ["N", 2, 4, 0, 0], "Ó": ["O", 2, 4, 0, 0],
+  "Ś": ["S", 2, 4, 0, 0], "Ź": ["Z", 2, 4, 0, 0], "Ż": ["Z", 0, 4, 0, 0],
+};
+const COLS = 192, ROWS = 84, LINE = 12, TEXT_MAX = 18, LEFT = 24;
+
+class Bitmap {
+  constructor(cols, rows) { this.cols = cols; this.rows = rows; this.d = new Uint8Array(cols * rows); }
+  rect(x, y, w, h) {
+    for (let j = Math.max(0, y); j < Math.min(this.rows, y + h); j++)
+      for (let i = Math.max(0, x); i < Math.min(this.cols, x + w); i++) this.d[j * this.cols + i] = 1;
+  }
+  bits(row, x, y, s) { for (let i = 0; i < 5; i++) if (row >> (4 - i) & 1) this.rect(x + i * s, y, s, s); }
+  // y wskazuje górny rząd samej litery, bez kreski nad nią
+  text(str, x, y, s = 1) {
+    for (const ch of str.toUpperCase()) {
+      const a = ACCENTS[ch], g = FONT[a ? a[0] : ch];
+      if (g) g.forEach((row, j) => this.bits(row, x, y + j * s, s));
+      if (a) [[1, -3], [2, -2], [3, 7], [4, 8]].forEach(([k, dy]) => this.bits(a[k], x, y + dy * s, s));
+      x += 6 * s;
+    }
+  }
+  cross(x, y, w, h, t) {
+    for (let j = 0; j < h; j++) {
+      const p = Math.round(j * (w - t) / (h - 1));
+      this.rect(x + p, y + j, t, 1);
+      this.rect(x + w - t - p, y + j, t, 1);
+    }
+  }
+}
+
+/* ---------- wyświetlacz ---------- */
+class Lamps {
+  constructor(canvas, cols, rows, pitch) {
+    this.p = pitch; this.cols = cols; this.rows = rows;
+    canvas.width = cols * pitch; canvas.height = rows * pitch;
+    canvas.style.aspectRatio = `${cols} / ${rows}`;
+    canvas.style.width = "100%";
+    this.ctx = canvas.getContext("2d");
+    this.off = this.dot("#24211a", .36); this.on = this.dot("#ffd42a", .45);
+    this.shown = new Uint8Array(cols * rows);
+    this.target = this.shown;
+    for (let i = 0; i < this.shown.length; i++) this.put(i, 0);
+  }
+  dot(color, r) {
+    const c = document.createElement("canvas"); c.width = c.height = this.p;
+    const x = c.getContext("2d"); x.fillStyle = "#0c0b08"; x.fillRect(0, 0, this.p, this.p);
+    x.fillStyle = color; x.beginPath(); x.arc(this.p / 2, this.p / 2, this.p * r, 0, 7); x.fill();
+    return c;
+  }
+  put(i, v) {
+    this.shown[i] = v;
+    this.ctx.drawImage(v ? this.on : this.off, (i % this.cols) * this.p, Math.floor(i / this.cols) * this.p);
+  }
+  // Zmienione lampki przełączają się falą od lewej do prawej.
+  show(bitmap, animate) {
+    cancelAnimationFrame(this.raf);
+    this.target = bitmap.d;
+    let min = this.cols, max = -1;
+    for (let i = 0; i < this.target.length; i++) if (this.target[i] !== this.shown[i]) {
+      min = Math.min(min, i % this.cols); max = Math.max(max, i % this.cols);
+    }
+    if (max < 0) return;
+    if (!animate || matchMedia("(prefers-reduced-motion: reduce)").matches) return this.sweep(this.cols);
+    const start = performance.now(), ms = 200 + (max - min) * 5;
+    const step = now => {
+      const k = Math.min(1, (now - start) / ms);
+      this.sweep(min + k * (max - min + 1));
+      if (k < 1) this.raf = requestAnimationFrame(step);
+    };
+    this.raf = requestAnimationFrame(step);
+  }
+  sweep(x) {
+    for (let i = 0; i < this.target.length; i++)
+      if (i % this.cols < x && this.target[i] !== this.shown[i]) this.put(i, this.target[i]);
+  }
+}
+
+/* ---------- co widać na tablicy ---------- */
+function mainBitmap(v) {
+  const b = new Bitmap(COLS, ROWS);
+  if (v.title) {
+    b.text("RODZINNA", 49, 14, 2);
+    b.text("FAMILIADA", 17, 42, 3);
+    return b;
+  }
+  const top = Math.floor((ROWS - v.rows.length * LINE) / 2);
+  v.rows.forEach((r, i) => {
+    const y = top + i * LINE + 3;
+    b.text(String(i + 1), LEFT, y);
+    if (r) {
+      b.text(r[0], LEFT + 12, y);
+      const p = String(r[1]);
+      b.text(p, LEFT + 144 - p.length * 6, y);
+    } else {
+      for (let x = LEFT + 12; x < LEFT + 143; x += 3) b.rect(x, y + 6, 1, 1);
+    }
+  });
+  v.strikes.forEach((n, t) => {
+    const x = t ? COLS - 20 : 3;
+    if (n === "steal") b.cross(x, 18, 17, 48, 5);
+    else for (let i = 0; i < n; i++) b.cross(x, 58 - i * 26, 17, 20, 5);
+  });
+  return b;
+}
+function crossBitmap() { const b = new Bitmap(COLS, ROWS); b.cross(62, 6, 68, 72, 16); return b; }
+function numberBitmap(n) {
+  const b = new Bitmap(25, 11), s = String(n);
+  b.text(s, 22 - (s.length * 6 - 1) + 1, 2);
+  return b;
+}
+
+/* ---------- zasady gry ---------- */
+const LAST = PYTANIA.length - 1;
+const newRound = q => ({ q, revealed: [], pot: 0, mult: 1, phase: "faceoff", team: null, strikes: 0, stealFailed: false, stealHit: false });
+const newGame = () => ({ title: true, names: ["Drużyna A", "Drużyna B"], scores: [0, 0], flash: 0, ...newRound(0) });
+
+// phase: faceoff (pojedynek), play (gra drużyna), steal (przejęcie), award (do przyznania), done (pula przyznana)
+const ACTIONS = {
+  start(s) { s.title = false; },
+  title(s) { s.title = !s.title; },
+  goto(s, q) { Object.assign(s, newRound(q)); s.title = false; },
+  mult(s, m) { if (s.phase !== "done") s.mult = m; },
+  team(s, t) { if (s.phase === "faceoff") { s.team = t; s.phase = allShown(s) ? "award" : "play"; } },
+  reveal(s, i) {
+    const a = PYTANIA[s.q].odpowiedzi[i];
+    if (s.title || !a || s.revealed.includes(i)) return;
+    s.revealed.push(i);
+    // Po przejęciu lub przyznaniu puli odsłaniamy resztę już bez punktów.
+    if (s.phase === "award" || s.phase === "done") return;
+    s.pot += a[1];
+    if (s.phase === "steal") { s.stealHit = true; s.phase = "award"; }
+    else if (s.phase === "play" && allShown(s)) s.phase = "award";
+  },
+  strike(s) {
+    if (s.title) return;
+    if (s.phase === "faceoff") s.flash++;
+    else if (s.phase === "play") { if (++s.strikes === 3) s.phase = "steal"; }
+    else if (s.phase === "steal") { s.stealFailed = true; s.phase = "award"; }
+  },
+  award(s, t) { if (s.phase !== "done") { s.scores[t] += s.pot * s.mult; s.pot = 0; s.phase = "done"; } },
+  score(s, [t, n]) { s.scores[t] = Math.max(0, Math.min(9999, Math.round(n) || 0)); },
+  name(s, [t, n]) { s.names[t] = n.trim().slice(0, 24) || ["Drużyna A", "Drużyna B"][t]; },
+  reset(s) { const names = s.names; Object.assign(s, newGame()); s.names = names; },
+};
+const allShown = s => s.revealed.length === PYTANIA[s.q].odpowiedzi.length;
+const winner = s => s.stealHit ? 1 - s.team : s.team;
+
+// Do okna tablicy trafia tylko to, co wolno zobaczyć graczom.
+function publicView(s) {
+  const strikes = [0, 0];
+  if (s.team !== null) { strikes[s.team] = s.strikes; if (s.stealFailed) strikes[1 - s.team] = "steal"; }
+  return {
+    title: s.title, names: s.names, scores: s.scores, pot: s.pot, mult: s.mult, flash: s.flash, strikes,
+    active: s.team === null || s.phase === "done" ? null : s.phase === "steal" ? 1 - s.team : winner(s),
+    rows: PYTANIA[s.q].odpowiedzi.map((a, i) => s.revealed.includes(i) ? a : null),
+  };
+}
+
+const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
+
+/* ---------- okno tablicy ---------- */
+function runBoard() {
+  document.title = "Familiada: tablica";
+  document.body.innerHTML = `<div class="board"><div class="stage">
+    <div class="top">
+      <div class="side a"><div class="lamps"><canvas></canvas></div><div class="name"></div></div>
+      <div class="pot"><span>SUMA</span><div class="lamps"><canvas></canvas></div></div>
+      <div class="side b"><div class="lamps"><canvas></canvas></div><div class="name"></div></div>
+    </div>
+    <div class="lamps main"><canvas></canvas></div>
+  </div><div class="hint"></div></div>`;
+  const $ = s => document.querySelector(s), root = $(".board"), hint = $(".hint");
+  const nums = [".side.a", ".side.b", ".pot"].map(s => new Lamps($(s + " canvas"), 25, 11, 14));
+  const main = new Lamps($(".main canvas"), COLS, ROWS, 10);
+  let last = null, flashing = 0;
+
+  function draw(v) {
+    const first = !last, flash = last && v.flash > last.flash;
+    last = v;
+    [0, 1].forEach(t => {
+      const side = $(t ? ".side.b" : ".side.a");
+      side.querySelector(".name").textContent = v.names[t];
+      side.classList.toggle("active", v.active === t);
+      nums[t].show(numberBitmap(v.scores[t]), !first);
+    });
+    $(".pot span").textContent = v.mult > 1 ? `SUMA ×${v.mult}` : "SUMA";
+    nums[2].show(numberBitmap(v.pot), !first);
+    if (flash) {
+      clearTimeout(flashing);
+      main.show(crossBitmap(), false);
+      flashing = setTimeout(() => { flashing = 0; main.show(mainBitmap(last), false); }, 1300);
+    } else if (!flashing) main.show(mainBitmap(v), !first);
+  }
+  main.show(mainBitmap({ title: true }), false);
+
+  const full = () => {
+    root.classList.toggle("full", !!document.fullscreenElement);
+  };
+  document.addEventListener("fullscreenchange", full);
+  const toggle = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => {});
+  document.addEventListener("click", toggle);
+  document.addEventListener("keydown", e => { if (e.key.toLowerCase() === "f") toggle(); });
+
+  if (!window.opener) { hint.textContent = "Otwórz tablicę przyciskiem w oknie prowadzącego."; return; }
+  hint.textContent = "Przeciągnij to okno na telewizor i kliknij, aby włączyć pełny ekran.";
+  addEventListener("message", e => { if (e.source === window.opener && e.data && e.data.familiada === "view") draw(e.data.view); });
+  // Regularne zgłoszenia pozwalają prowadzącemu odświeżyć swoje okno bez utraty tablicy.
+  const hello = () => { if (window.opener) window.opener.postMessage({ familiada: "board" }, "*"); };
+  hello(); setInterval(hello, 1000);
+}
+
+/* ---------- okno prowadzącego ---------- */
+function runHost() {
+  document.title = "Familiada: prowadzący";
+  document.body.innerHTML = `<div class="host">
+    <header><h1>Panel prowadzącego</h1><span class="link" role="status"></span><button class="open">Otwórz tablicę</button></header>
+    <main><section>
+      <div class="row">
+        <select class="pick" aria-label="Pytanie"></select>
+        <select class="mult" aria-label="Mnożnik punktów"><option value="1">Punkty ×1</option><option value="2">Punkty ×2</option><option value="3">Punkty ×3</option></select>
+        <button class="undo">Cofnij (Z)</button>
+      </div>
+      <h2 class="q"></h2><ol class="answers"></ol>
+      <div class="now"><p role="status"></p><div class="row acts"></div></div>
+    </section><aside>
+      <div class="preview"><canvas></canvas></div>
+      <div class="teams"></div>
+      <div class="row"><button class="ttl"></button><button class="reset">Nowa gra</button></div>
+      <p class="small">Klawisze: 1–6 odsłania odpowiedź, X to błąd, Z cofa ostatni ruch. Gra zapisuje się w tej przeglądarce, więc odświeżenie okna niczego nie kasuje.</p>
+    </aside></main></div>`;
+  const $ = s => document.querySelector(s), KEY = "familiada-1";
+  const preview = new Lamps($(".preview canvas"), COLS, ROWS, 5);
+  let state = newGame(), past = [], board = null, seen = 0;
+  try {
+    const saved = JSON.parse(localStorage.getItem(KEY));
+    if (saved && saved.q <= LAST) state = { ...state, ...saved };
+  } catch { /* brak zapisu lub zablokowana pamięć przeglądarki */ }
+
+  function send() { if (board && !board.closed) board.postMessage({ familiada: "view", view: publicView(state) }, "*"); }
+  function act(name, arg) {
+    const before = JSON.stringify(state);
+    ACTIONS[name](state, arg);
+    if (JSON.stringify(state) === before) return;
+    past.push(before); if (past.length > 200) past.shift();
+    render();
+  }
+  function undo() { if (past.length) { state = JSON.parse(past.pop()); render(); } }
+
+  $(".open").onclick = () => {
+    const w = window.open(location.href.split("#")[0] + "#tablica", "familiada-tablica", "popup,width=1280,height=720");
+    if (w) { board = w; w.focus(); } else $(".link").textContent = "Przeglądarka zablokowała okno. Zezwól na wyskakujące okna i spróbuj jeszcze raz.";
+  };
+  addEventListener("message", e => {
+    if (!e.data || e.data.familiada !== "board" || !e.source) return;
+    const fresh = board !== e.source || Date.now() - seen > 2500;
+    board = e.source; seen = Date.now(); send();
+    if (fresh) link();
+  });
+  function link() {
+    const on = board && !board.closed && Date.now() - seen < 5000;
+    if (on) $(".link").textContent = "Tablica połączona";
+    else if (seen || !$(".link").textContent) $(".link").textContent = "Tablica nie jest otwarta";
+    $(".open").textContent = on ? "Pokaż okno tablicy" : "Otwórz tablicę";
+  }
+  setInterval(link, 1000);
+
+  PYTANIA.forEach((p, i) => $(".pick").append(el("option", { value: i, textContent: `${i + 1}. ${p.pytanie}` })));
+  $(".pick").onchange = e => { act("goto", +e.target.value); e.target.blur(); };
+  $(".mult").onchange = e => { act("mult", +e.target.value); e.target.blur(); };
+  $(".undo").onclick = undo;
+  $(".ttl").onclick = () => act("title");
+  $(".reset").onclick = () => act("reset");
+  const teams = [0, 1].map(t => {
+    const name = el("input", { maxLength: 24, onchange: e => act("name", [t, e.target.value]) });
+    const score = el("input", { type: "number", min: 0, max: 9999, onchange: e => act("score", [t, +e.target.value]) });
+    const x = el("div", { className: "x" });
+    const box = el("div", { className: "team" }, el("label", {}, "Nazwa drużyny", name), el("label", {}, "Punkty", score), x);
+    $(".teams").append(box);
+    return { box, name, score, x };
+  });
+  addEventListener("keydown", e => {
+    if (e.ctrlKey || e.metaKey || e.altKey || e.repeat || /INPUT|SELECT/.test(e.target.tagName)) return;
+    const k = e.key.toLowerCase();
+    if (k >= "1" && k <= "6") act("reveal", k - 1);
+    else if (k === "x") act("strike");
+    else if (k === "z") undo();
+  });
+
+  function guide() {
+    const s = state, n = s.names, b = (text, cls, name, arg) => el("button", { textContent: text, className: cls, onclick: () => act(name, arg) });
+    const next = s.q < LAST ? [b("Następne pytanie", "go", "goto", s.q + 1)] : [];
+    if (s.title) return ["Na tablicy jest ekran tytułowy.", [b("Pokaż planszę", "go", "start")]];
+    if (s.phase === "faceoff") return ["Pojedynek. Przeczytaj pytanie i odsłaniaj trafione odpowiedzi, a potem wybierz drużynę, która gra dalej. Błąd w pojedynku tylko mignie na tablicy.",
+      [b(`Gra ${n[0]}`, "go", "team", 0), b(`Gra ${n[1]}`, "go", "team", 1), b("Błąd (X)", "err", "strike")]];
+    if (s.phase === "play") return [`Odpowiada ${n[s.team]}. Błędy: ${s.strikes} z 3.`, [b("Błąd (X)", "err", "strike")]];
+    if (s.phase === "steal") return [`Przejęcie. ${n[1 - s.team]} ma jedną próbę. Kliknij trafioną odpowiedź albo błąd.`, [b("Błąd (X)", "err", "strike")]];
+    if (s.phase === "award") {
+      const w = winner(s);
+      return [`Do przyznania: ${s.pot * s.mult} pkt. Pulę wygrywa ${n[w]}.`, [b(`Przyznaj: ${n[w]}`, "go", "award", w), b(`Przyznaj: ${n[1 - w]}`, "", "award", 1 - w)]];
+    }
+    const end = s.q < LAST ? "" : " To było ostatnie pytanie.";
+    return [(allShown(s) ? "Punkty przyznane." : "Punkty przyznane. Możesz teraz odsłonić pozostałe odpowiedzi, już bez punktów.") + end, next];
+  }
+
+  function render() {
+    const s = state, v = publicView(s);
+    try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { /* gra działa też bez zapisu */ }
+    $(".pick").value = s.q; $(".mult").value = s.mult; $(".mult").disabled = s.phase === "done";
+    $(".undo").disabled = !past.length;
+    $(".q").textContent = PYTANIA[s.q].pytanie;
+    $(".answers").replaceChildren(...PYTANIA[s.q].odpowiedzi.map((a, i) => {
+      const up = s.revealed.includes(i);
+      return el("li", {}, el("button", { className: up ? "up" : "", disabled: up || s.title, onclick: () => act("reveal", i) },
+        el("span", { className: "n", textContent: i + 1 }), el("span", { textContent: a[0] }),
+        el("span", { className: "state", textContent: up ? "odsłonięta" : "" }), el("span", { className: "pts", textContent: a[1] })));
+    }));
+    const [text, buttons] = guide();
+    $(".now p").textContent = text; $(".acts").replaceChildren(...buttons);
+    teams.forEach((t, i) => {
+      t.name.value = s.names[i]; t.score.value = s.scores[i];
+      t.box.classList.toggle("active", v.active === i);
+      const x = v.strikes[i];
+      t.x.textContent = x === "steal" ? "Nieudane przejęcie" : x ? `Błędy: ${"X ".repeat(x)}` : "";
+    });
+    $(".ttl").textContent = s.title ? "Pokaż planszę" : "Pokaż ekran tytułowy";
+    preview.show(mainBitmap(v), true);
+    send();
+  }
+  render(); link();
+}
+
+location.hash === "#tablica" ? runBoard() : runHost();
+</script>
+</body>
+</html>
