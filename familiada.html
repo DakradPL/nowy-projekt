@@ -77,19 +77,33 @@ canvas { display: block; }
    PYTANIA
    Każda odpowiedź: ["TEKST", punkty]. Najwyżej 6 odpowiedzi w pytaniu
    i najwyżej 18 znaków w odpowiedzi, bo tyle mieści tablica.
-   To pytania na próbę, a punkty są wymyślone.
+   To szkic pytań, a punkty są wymyślone.
    ===================================================================== */
 const PYTANIA = [
   { pytanie: "Podaj potrawę, której nie może zabraknąć na wigilijnym stole.",
     odpowiedzi: [["KARP", 34], ["BARSZCZ", 26], ["PIEROGI", 19], ["ŚLEDZIE", 9], ["KUTIA", 6], ["KOMPOT Z SUSZU", 4]] },
   { pytanie: "Co robimy zaraz po wigilijnej kolacji?",
     odpowiedzi: [["OTWIERAMY PREZENTY", 41], ["ŚPIEWAMY KOLĘDY", 23], ["OGLĄDAMY TELEWIZJĘ", 14], ["PASTERKA", 12], ["ZMYWAMY NACZYNIA", 7]] },
-  { pytanie: "Co zabierasz ze sobą na plażę?",
-    odpowiedzi: [["RĘCZNIK", 36], ["KREM Z FILTREM", 22], ["PARAWAN", 15], ["WODĘ", 11], ["OKULARY", 8], ["KSIĄŻKĘ", 5]] },
-  { pytanie: "Podaj powód spóźnienia do pracy.",
-    odpowiedzi: [["KORKI", 37], ["ZASPANIE", 31], ["AUTOBUS", 14], ["AWARIA AUTA", 9], ["DZIECI", 6]] },
   { pytanie: "Czego najczęściej szukamy w domu?",
     odpowiedzi: [["KLUCZY", 39], ["TELEFONU", 25], ["PILOTA", 17], ["OKULARÓW", 10], ["SKARPETEK", 6]] },
+  { pytanie: "Co babcia zawsze powtarza wnukom?",
+    odpowiedzi: [["ZJEDZ COŚ", 38], ["UBIERZ SIĘ CIEPŁO", 27], ["ALE UROSŁEŚ", 16], ["UWAŻAJ NA SIEBIE", 10], ["ZADZWOŃ", 6]] },
+  { pytanie: "Podaj powód spóźnienia do pracy lub szkoły.",
+    odpowiedzi: [["KORKI", 35], ["ZASPANIE", 32], ["SPÓŹNIONY AUTOBUS", 15], ["AWARIA AUTA", 9], ["ZŁA POGODA", 5]] },
+  { pytanie: "Co zabierasz ze sobą na plażę?",
+    odpowiedzi: [["RĘCZNIK", 36], ["KREM Z FILTREM", 22], ["PARAWAN", 15], ["WODĘ", 11], ["OKULARY", 8], ["KSIĄŻKĘ", 5]] },
+  { pytanie: "Co Polacy najczęściej kładą na kanapkę?",
+    odpowiedzi: [["SZYNKĘ", 33], ["SER", 28], ["POMIDORA", 16], ["JAJKO", 9], ["DŻEM", 7], ["PASZTET", 4]] },
+  { pytanie: "Podaj obowiązek domowy, którego nikt nie lubi.",
+    odpowiedzi: [["MYCIE OKIEN", 29], ["PRASOWANIE", 26], ["ZMYWANIE", 19], ["ODKURZANIE", 12], ["MYCIE TOALETY", 10]] },
+  { pytanie: "Co robisz, gdy nie możesz zasnąć?",
+    odpowiedzi: [["CZYTAM KSIĄŻKĘ", 30], ["PATRZĘ W TELEFON", 27], ["LICZĘ BARANY", 18], ["OGLĄDAM TELEWIZJĘ", 13], ["PIJĘ MLEKO", 8]] },
+  { pytanie: "Podaj zwierzę, którego ludzie się boją.",
+    odpowiedzi: [["PAJĄK", 35], ["WĄŻ", 29], ["REKIN", 13], ["MYSZ", 9], ["NIEDŹWIEDŹ", 7], ["OSA", 4]] },
+  { pytanie: "Co kojarzy się z polskim weselem?",
+    odpowiedzi: [["OCZEPINY", 28], ["ROSÓŁ", 22], ["TAŃCE", 18], ["GORZKO, GORZKO", 14], ["TORT", 11], ["DISCO POLO", 5]] },
+  { pytanie: "O co najczęściej kłóci się rodzeństwo?",
+    odpowiedzi: [["ZABAWKI", 31], ["MIEJSCE W AUCIE", 21], ["KOMPUTER", 19], ["SPRZĄTANIE", 14], ["PILOT", 8], ["SŁODYCZE", 5]] },
 ];
 </script>
 
@@ -380,7 +394,7 @@ function runHost() {
       <div class="row"><button class="ttl"></button><button class="reset">Nowa gra</button></div>
       <p class="small">Klawisze: 1–6 odsłania odpowiedź, X to błąd, Z cofa ostatni ruch. Gra zapisuje się w tej przeglądarce, więc odświeżenie okna niczego nie kasuje.</p>
     </aside></main></div>`;
-  const $ = s => document.querySelector(s), KEY = "familiada-1";
+  const $ = s => document.querySelector(s), KEY = "familiada-2";
   const preview = new Lamps($(".preview canvas"), COLS, ROWS, 5);
   let state = newGame(), past = [], board = null, seen = 0;
   try {
