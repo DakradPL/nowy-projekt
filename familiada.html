@@ -86,7 +86,7 @@ canvas { display: block; }
    PYTANIA
    Każda odpowiedź: ["TEKST", punkty]. Najwyżej 6 odpowiedzi w pytaniu
    i najwyżej 18 znaków w odpowiedzi, bo tyle mieści tablica.
-   To szkic pytań, a punkty są wymyślone.
+   Zestaw świąteczny, a punkty są wymyślone.
    ===================================================================== */
 const PYTANIA = [
   { pytanie: "Co Tadeusz trzyma w garażu?",
@@ -95,40 +95,40 @@ const PYTANIA = [
     odpowiedzi: [["KARP", 34], ["BARSZCZ", 26], ["PIEROGI", 19], ["ŚLEDZIE", 9], ["KUTIA", 6], ["KOMPOT Z SUSZU", 4]] },
   { pytanie: "Co robimy zaraz po wigilijnej kolacji?",
     odpowiedzi: [["OTWIERAMY PREZENTY", 41], ["ŚPIEWAMY KOLĘDY", 23], ["OGLĄDAMY TELEWIZJĘ", 14], ["PASTERKA", 12], ["ZMYWAMY NACZYNIA", 7]] },
-  { pytanie: "Czego najczęściej szukamy w domu?",
-    odpowiedzi: [["KLUCZY", 39], ["TELEFONU", 25], ["PILOTA", 17], ["OKULARÓW", 10], ["SKARPETEK", 6]] },
-  { pytanie: "Co babcia zawsze powtarza wnukom?",
-    odpowiedzi: [["ZJEDZ COŚ", 38], ["UBIERZ SIĘ CIEPŁO", 27], ["ALE UROSŁEŚ", 16], ["UWAŻAJ NA SIEBIE", 10], ["ZADZWOŃ", 6]] },
-  { pytanie: "Podaj powód spóźnienia do pracy lub szkoły.",
-    odpowiedzi: [["KORKI", 35], ["ZASPANIE", 32], ["SPÓŹNIONY AUTOBUS", 15], ["AWARIA AUTA", 9], ["ZŁA POGODA", 5]] },
-  { pytanie: "Co zabierasz ze sobą na plażę?",
-    odpowiedzi: [["RĘCZNIK", 36], ["KREM Z FILTREM", 22], ["PARAWAN", 15], ["WODĘ", 11], ["OKULARY", 8], ["KSIĄŻKĘ", 5]] },
-  { pytanie: "Co Polacy najczęściej kładą na kanapkę?",
-    odpowiedzi: [["SZYNKĘ", 33], ["SER", 28], ["POMIDORA", 16], ["JAJKO", 9], ["DŻEM", 7], ["PASZTET", 4]] },
-  { pytanie: "Podaj obowiązek domowy, którego nikt nie lubi.",
-    odpowiedzi: [["MYCIE OKIEN", 29], ["PRASOWANIE", 26], ["ZMYWANIE", 19], ["ODKURZANIE", 12], ["MYCIE TOALETY", 10]] },
-  { pytanie: "Co robisz, gdy nie możesz zasnąć?",
-    odpowiedzi: [["CZYTAM KSIĄŻKĘ", 30], ["PATRZĘ W TELEFON", 27], ["LICZĘ BARANY", 18], ["OGLĄDAM TELEWIZJĘ", 13], ["PIJĘ MLEKO", 8]] },
-  { pytanie: "Podaj zwierzę, którego ludzie się boją.",
-    odpowiedzi: [["PAJĄK", 35], ["WĄŻ", 29], ["REKIN", 13], ["MYSZ", 9], ["NIEDŹWIEDŹ", 7], ["OSA", 4]] },
-  { pytanie: "Co kojarzy się z polskim weselem?",
-    odpowiedzi: [["OCZEPINY", 28], ["ROSÓŁ", 22], ["TAŃCE", 18], ["GORZKO, GORZKO", 14], ["TORT", 11], ["DISCO POLO", 5]] },
-  { pytanie: "O co najczęściej kłóci się rodzeństwo?",
-    odpowiedzi: [["ZABAWKI", 31], ["MIEJSCE W AUCIE", 21], ["KOMPUTER", 19], ["SPRZĄTANIE", 14], ["PILOT", 8], ["SŁODYCZE", 5]] },
+  { pytanie: "Co wieszamy na choince?",
+    odpowiedzi: [["BOMBKI", 42], ["LAMPKI", 24], ["ŁAŃCUCHY", 14], ["GWIAZDĘ", 9], ["CUKIERKI", 6], ["PIERNIKI", 3]] },
+  { pytanie: "Jaki prezent najczęściej znajdujemy pod choinką?",
+    odpowiedzi: [["SKARPETY", 31], ["PERFUMY", 23], ["KSIĄŻKĘ", 17], ["ZABAWKI", 13], ["SŁODYCZE", 9], ["PIENIĄDZE", 5]] },
+  { pytanie: "Podaj tytuł kolędy, którą zna każdy.",
+    odpowiedzi: [["CICHA NOC", 33], ["WŚRÓD NOCNEJ CISZY", 25], ["BÓG SIĘ RODZI", 16], ["PRZYBIEŻELI", 11], ["LULAJŻE JEZUNIU", 8], ["DZISIAJ W BETLEJEM", 5]] },
+  { pytanie: "Co mówimy, gdy prezent nam się nie podoba?",
+    odpowiedzi: [["DZIĘKUJĘ", 36], ["ŁADNE", 24], ["PRZYDA SIĘ", 18], ["NIE TRZEBA BYŁO", 12], ["MASZ PARAGON?", 7]] },
+  { pytanie: "Czego nie lubimy w przygotowaniach do świąt?",
+    odpowiedzi: [["SPRZĄTANIA", 34], ["KOLEJEK W SKLEPIE", 23], ["GOTOWANIA", 17], ["WYDATKÓW", 13], ["POŚPIECHU", 10]] },
+  { pytanie: "Podaj coś, co ma Święty Mikołaj.",
+    odpowiedzi: [["BRODA", 35], ["CZERWONY STRÓJ", 27], ["WOREK", 16], ["RENIFERY", 10], ["DUŻY BRZUCH", 7], ["SANIE", 3]] },
+  { pytanie: "Co kładziemy na wigilijnym stole oprócz jedzenia?",
+    odpowiedzi: [["OPŁATEK", 33], ["SIANKO", 26], ["BIAŁY OBRUS", 17], ["ŚWIECE", 13], ["DODATKOWY TALERZ", 8]] },
+  { pytanie: "O czym rozmawia rodzina przy świątecznym stole?",
+    odpowiedzi: [["POLITYKA", 32], ["ZDROWIE", 22], ["WSPOMNIENIA", 17], ["PRACA", 12], ["JEDZENIE", 9], ["DZIECI", 5]] },
+  { pytanie: "Jaki film oglądamy w święta?",
+    odpowiedzi: [["KEVIN SAM W DOMU", 47], ["LISTY DO M.", 21], ["SZKLANA PUŁAPKA", 13], ["GRINCH", 9], ["POTOP", 5]] },
+  { pytanie: "Podaj postać z bożonarodzeniowej szopki.",
+    odpowiedzi: [["JEZUS", 34], ["MARYJA", 25], ["JÓZEF", 16], ["PASTERZE", 11], ["TRZEJ KRÓLOWIE", 8], ["ANIOŁ", 4]] },
 ];
 
 /* Finał: dokładnie 5 pytań, każda odpowiedź najwyżej 12 znaków. */
 const FINAL = [
-  { pytanie: "Podaj popularne imię dla psa.",
-    odpowiedzi: [["BUREK", 32], ["REKSIO", 24], ["AZOR", 17], ["MAX", 12], ["LUNA", 8]] },
-  { pytanie: "Podaj coś, co zawsze jest w lodówce.",
-    odpowiedzi: [["MLEKO", 31], ["MASŁO", 22], ["SER", 18], ["JAJKA", 14], ["WĘDLINA", 9]] },
-  { pytanie: "Podaj ulubiony dzień tygodnia.",
-    odpowiedzi: [["PIĄTEK", 42], ["SOBOTA", 35], ["NIEDZIELA", 16], ["CZWARTEK", 4]] },
-  { pytanie: "Podaj owoc, z którego robi się kompot.",
-    odpowiedzi: [["TRUSKAWKA", 29], ["WIŚNIA", 25], ["JABŁKO", 21], ["ŚLIWKA", 11], ["CZEREŚNIA", 8]] },
-  { pytanie: "Co zakładasz zimą przed wyjściem z domu?",
-    odpowiedzi: [["KURTKĘ", 35], ["CZAPKĘ", 28], ["SZALIK", 17], ["RĘKAWICZKI", 11], ["BUTY", 6]] },
+  { pytanie: "Podaj świąteczne ciasto.",
+    odpowiedzi: [["MAKOWIEC", 36], ["SERNIK", 27], ["PIERNIK", 21], ["KEKS", 9], ["BABKA", 4]] },
+  { pytanie: "O co prosimy Mikołaja w liście?",
+    odpowiedzi: [["ZABAWKI", 33], ["TELEFON", 21], ["ZDROWIE", 17], ["SŁODYCZE", 13], ["KSIĄŻKĘ", 9]] },
+  { pytanie: "Podaj zapach, który kojarzy się ze świętami.",
+    odpowiedzi: [["CHOINKA", 34], ["PIERNIKI", 23], ["POMARAŃCZE", 18], ["CYNAMON", 13], ["KARP", 7]] },
+  { pytanie: "Podaj składnik farszu do wigilijnych pierogów.",
+    odpowiedzi: [["KAPUSTA", 38], ["GRZYBY", 32], ["SER", 12], ["MAK", 8], ["SOCZEWICA", 5]] },
+  { pytanie: "Z czym kojarzy się drugi dzień świąt?",
+    odpowiedzi: [["ODPOCZYNEK", 30], ["GOŚCIE", 26], ["JEDZENIE", 19], ["SPACER", 13], ["TELEWIZJA", 8]] },
 ];
 </script>
 
@@ -509,7 +509,7 @@ function runHost() {
       <div class="row"><button class="ttl"></button><button class="fin"></button><button class="reset">Nowa gra</button><button class="snd"></button></div>
       <p class="small">Klawisze: 1–6 odsłania odpowiedź, X to błąd, Z cofa ostatni ruch. W finale D odsłania kolejny element. Gra zapisuje się w tej przeglądarce, więc odświeżenie okna niczego nie kasuje.</p>
     </aside></main></div>`;
-  const $ = s => document.querySelector(s), KEY = "familiada-3";
+  const $ = s => document.querySelector(s), KEY = "familiada-4";
   const preview = new Lamps($(".preview canvas"), COLS, ROWS, 5);
   let state = newGame(), past = [], board = null, seen = 0;
   // Zegar finału działa poza historią ruchów, więc „Cofnij” go nie zmienia.
