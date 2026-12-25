@@ -67,6 +67,15 @@ canvas { display: block; }
 .host .team .x { color: var(--red); font-weight: 700; min-height: 1.4em; }
 .host .preview { background: var(--panel); border-radius: 6px; padding: 4px; }
 .host .preview canvas { width: 100%; }
+.host .clock { font-size: 40px; font-weight: 700; line-height: 1; min-width: 2.2ch; font-variant-numeric: tabular-nums; }
+.host .frows { list-style: none; margin: 18px 0 0; padding: 0; display: grid; gap: 14px; }
+.host .frows li { background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; }
+.host .frows .fq { font-size: 18px; font-weight: 700; margin-bottom: 8px; }
+.host .frows .row { gap: 8px; }
+.host .frows button.on { background: #fff3bd; border-color: #d9b412; font-weight: 700; }
+.host .frows button.used { text-decoration: line-through; color: var(--muted); }
+.host .frows input { flex: 1; min-width: 130px; border: 1px solid var(--line); border-radius: 6px; padding: 9px 10px; background: #fff; color: var(--ink); }
+.host .frows .got { font-size: 15px; color: var(--muted); margin-top: 8px; }
 .host .small { font-size: 14px; color: var(--muted); line-height: 1.5; }
 </style>
 </head>
@@ -106,6 +115,20 @@ const PYTANIA = [
     odpowiedzi: [["OCZEPINY", 28], ["ROSÓŁ", 22], ["TAŃCE", 18], ["GORZKO, GORZKO", 14], ["TORT", 11], ["DISCO POLO", 5]] },
   { pytanie: "O co najczęściej kłóci się rodzeństwo?",
     odpowiedzi: [["ZABAWKI", 31], ["MIEJSCE W AUCIE", 21], ["KOMPUTER", 19], ["SPRZĄTANIE", 14], ["PILOT", 8], ["SŁODYCZE", 5]] },
+];
+
+/* Finał: dokładnie 5 pytań, każda odpowiedź najwyżej 12 znaków. */
+const FINAL = [
+  { pytanie: "Podaj popularne imię dla psa.",
+    odpowiedzi: [["BUREK", 32], ["REKSIO", 24], ["AZOR", 17], ["MAX", 12], ["LUNA", 8]] },
+  { pytanie: "Podaj coś, co zawsze jest w lodówce.",
+    odpowiedzi: [["MLEKO", 31], ["MASŁO", 22], ["SER", 18], ["JAJKA", 14], ["WĘDLINA", 9]] },
+  { pytanie: "Podaj ulubiony dzień tygodnia.",
+    odpowiedzi: [["PIĄTEK", 42], ["SOBOTA", 35], ["NIEDZIELA", 16], ["CZWARTEK", 4]] },
+  { pytanie: "Podaj owoc, z którego robi się kompot.",
+    odpowiedzi: [["TRUSKAWKA", 29], ["WIŚNIA", 25], ["JABŁKO", 21], ["ŚLIWKA", 11], ["CZEREŚNIA", 8]] },
+  { pytanie: "Co zakładasz zimą przed wyjściem z domu?",
+    odpowiedzi: [["KURTKĘ", 35], ["CZAPKĘ", 28], ["SZALIK", 17], ["RĘKAWICZKI", 11], ["BUTY", 6]] },
 ];
 </script>
 
@@ -251,6 +274,16 @@ function mainBitmap(v) {
     b.text("FAMILIADA", 17, 42, 3);
     return b;
   }
+  if (v.final) {
+    for (let y = 3; y < ROWS - 3; y += 3) b.rect(95, y, 1, 1);
+    v.final.rows.forEach((pair, i) => pair.forEach(([text, pts], right) => {
+      const y = 7 + i * 15, tx = right ? 118 : 3;
+      if (text === null) for (let x = tx; x < tx + 71; x += 3) b.rect(x, y + 6, 1, 1);
+      else b.text(text, tx, y);
+      if (pts !== null) { const p = String(pts); b.text(p, right ? 100 : 92 - p.length * 6, y); }
+    }));
+    return b;
+  }
   const top = Math.floor((ROWS - v.rows.length * LINE) / 2);
   v.rows.forEach((r, i) => {
     const y = top + i * LINE + 3;
@@ -280,7 +313,7 @@ function numberBitmap(n) {
 /* ---------- zasady gry ---------- */
 const LAST = PYTANIA.length - 1;
 const newRound = q => ({ q, revealed: [], pot: 0, mult: 1, phase: "faceoff", team: null, strikes: 0, stealFailed: false, stealHit: false });
-const newGame = () => ({ title: true, names: ["Drużyna A", "Drużyna B"], scores: [0, 0], flash: 0, ...newRound(0) });
+const newGame = () => ({ title: true, names: ["Drużyna A", "Drużyna B"], scores: [0, 0], flash: 0, final: null, ...newRound(0) });
 
 // phase: faceoff (pojedynek), play (gra drużyna), steal (przejęcie), award (do przyznania), done (pula przyznana)
 const ACTIONS = {
@@ -308,18 +341,37 @@ const ACTIONS = {
   award(s, t) { if (s.phase !== "done") { s.scores[t] += s.pot * s.mult; s.pot = 0; s.phase = "done"; } },
   score(s, [t, n]) { s.scores[t] = Math.max(0, Math.min(9999, Math.round(n) || 0)); },
   name(s, [t, n]) { s.names[t] = n.trim().slice(0, 24) || ["Drużyna A", "Drużyna B"][t]; },
+  // Finał. step: 0 gra gracz 1, 1 odsłanianie, 2 gra gracz 2, 3 odsłanianie
+  final(s) { s.final = { step: 0, cells: [0, 1].map(() => FINAL.map(() => ["", 0])), shown: [0, 0] }; s.title = false; },
+  leave(s) { s.final = null; },
+  cell(s, [i, text, pts]) {
+    const f = s.final, t = text.trim().toUpperCase().slice(0, FINAL_MAX);
+    if (f && !repeated(f, i, t)) f.cells[player(f)][i] = [t, pts];
+  },
+  step(s) { if (s.final && s.final.step < 3) s.final.step++; },
+  next(s) { const f = s.final; if (f && f.step % 2 && f.shown[player(f)] < 10) f.shown[player(f)]++; },
   reset(s) { const names = s.names; Object.assign(s, newGame()); s.names = names; },
 };
 const allShown = s => s.revealed.length === PYTANIA[s.q].odpowiedzi.length;
+const FINAL_MAX = 12, FINAL_GOAL = 200, FINAL_TIME = [15, 20];
+const player = f => f.step >> 1;
+const repeated = (f, i, t) => player(f) === 1 && t !== "" && f.cells[0][i][0] === t;
+const finalSum = f => f.cells.reduce((sum, cells, p) => sum + cells.reduce((a, c, i) => a + (f.shown[p] > 2 * i + 1 ? c[1] : 0), 0), 0);
+// Gdy odpowiada drugi gracz, odpowiedzi pierwszego są zasłonięte.
+const finalRows = f => FINAL.map((_, i) => f.cells.map((cells, p) => {
+  const n = p === 0 && f.step === 2 ? 0 : f.shown[p];
+  return [n > 2 * i ? cells[i][0] || "-" : null, n > 2 * i + 1 ? cells[i][1] : null];
+}));
 const winner = s => s.stealHit ? 1 - s.team : s.team;
 
 // Do okna tablicy trafia tylko to, co wolno zobaczyć graczom.
-function publicView(s) {
+function publicView(s, time = 0) {
   const strikes = [0, 0];
   if (s.team !== null) { strikes[s.team] = s.strikes; if (s.stealFailed) strikes[1 - s.team] = "steal"; }
   return {
     title: s.title, names: s.names, scores: s.scores, pot: s.pot, mult: s.mult, flash: s.flash, strikes,
     active: s.team === null || s.phase === "done" ? null : s.phase === "steal" ? 1 - s.team : winner(s),
+    final: s.final && { rows: finalRows(s.final), sum: finalSum(s.final), time },
     rows: PYTANIA[s.q].odpowiedzi.map((a, i) => s.revealed.includes(i) ? a : null),
   };
 }
@@ -349,6 +401,18 @@ const Sound = {
     if (this.muted) return;
     const c = this.ready(), t = c.currentTime + .02;
     [[1, .3, 1.3], [2, .12, .9], [3.01, .07, .5], [5.4, .04, .25]].forEach(([k, peak, len]) => this.tone(c.destination, "sine", 1175 * k, t, peak, len));
+  },
+  // Finał: pojawienie się odpowiedzi, koniec czasu i wygrana
+  show() { if (!this.muted) { const c = this.ready(); this.tone(c.destination, "triangle", 660, c.currentTime + .02, .25, .18); } },
+  time() {
+    if (this.muted) return;
+    const c = this.ready(), t = c.currentTime + .02;
+    [0, .22, .44].forEach(d => this.tone(c.destination, "square", 520, t + d, .12, .18));
+  },
+  win() {
+    if (this.muted) return;
+    const c = this.ready(), t = c.currentTime + .5;
+    [523, 659, 784, 1047].forEach((f, i) => this.tone(c.destination, "triangle", f, t + i * .14, .28, i === 3 ? 1.4 : .3));
   },
   // Błąd: niski, szorstki brzęczyk
   strike() {
@@ -387,14 +451,17 @@ function runBoard() {
   function draw(v) {
     const first = !last, flash = last && v.flash > last.flash;
     last = v;
+    // W finale boczne liczniki pokazują czas i cel zamiast punktów drużyn.
+    const f = v.title ? null : v.final;
+    const labels = f ? ["Czas", "Cel"] : v.names, values = f ? [f.time, FINAL_GOAL] : v.scores;
     [0, 1].forEach(t => {
       const side = $(t ? ".side.b" : ".side.a");
-      side.querySelector(".name").textContent = v.names[t];
-      side.classList.toggle("active", v.active === t);
-      nums[t].show(numberBitmap(v.scores[t]), !first);
+      side.querySelector(".name").textContent = labels[t];
+      side.classList.toggle("active", f ? t === 0 && f.time > 0 : v.active === t);
+      nums[t].show(numberBitmap(values[t]), !first && !f);
     });
-    $(".pot span").textContent = v.mult > 1 ? `SUMA ×${v.mult}` : "SUMA";
-    nums[2].show(numberBitmap(v.pot), !first);
+    $(".pot span").textContent = !f && v.mult > 1 ? `SUMA ×${v.mult}` : "SUMA";
+    nums[2].show(numberBitmap(f ? f.sum : v.pot), !first);
     if (flash) {
       clearTimeout(flashing);
       main.show(crossBitmap(), false);
@@ -424,7 +491,11 @@ function runHost() {
   document.title = "Familiada: prowadzący";
   document.body.innerHTML = `<div class="host">
     <header><h1>Panel prowadzącego</h1><span class="link" role="status"></span><button class="open">Otwórz tablicę</button></header>
-    <main><section>
+    <main><section class="final" hidden>
+      <h2 class="q"></h2>
+      <div class="now"><p role="status"></p><div class="row"><span class="clock"></span><span class="row acts"></span></div></div>
+      <ol class="frows"></ol>
+    </section><section class="round">
       <div class="row">
         <select class="pick" aria-label="Pytanie"></select>
         <select class="mult" aria-label="Mnożnik punktów"><option value="1">Punkty ×1</option><option value="2">Punkty ×2</option><option value="3">Punkty ×3</option></select>
@@ -435,27 +506,61 @@ function runHost() {
     </section><aside>
       <div class="preview"><canvas></canvas></div>
       <div class="teams"></div>
-      <div class="row"><button class="ttl"></button><button class="reset">Nowa gra</button><button class="snd"></button></div>
-      <p class="small">Klawisze: 1–6 odsłania odpowiedź, X to błąd, Z cofa ostatni ruch. Gra zapisuje się w tej przeglądarce, więc odświeżenie okna niczego nie kasuje.</p>
+      <div class="row"><button class="ttl"></button><button class="fin"></button><button class="reset">Nowa gra</button><button class="snd"></button></div>
+      <p class="small">Klawisze: 1–6 odsłania odpowiedź, X to błąd, Z cofa ostatni ruch. W finale D odsłania kolejny element. Gra zapisuje się w tej przeglądarce, więc odświeżenie okna niczego nie kasuje.</p>
     </aside></main></div>`;
   const $ = s => document.querySelector(s), KEY = "familiada-3";
   const preview = new Lamps($(".preview canvas"), COLS, ROWS, 5);
   let state = newGame(), past = [], board = null, seen = 0;
+  // Zegar finału działa poza historią ruchów, więc „Cofnij” go nie zmienia.
+  let clock = { left: FINAL_TIME[0], end: 0, id: 0 };
+  const fullTime = () => state.final && state.final.step % 2 === 0 ? FINAL_TIME[player(state.final)] : 0;
+  const seconds = () => clock.end ? Math.max(0, Math.ceil((clock.end - Date.now()) / 1000)) : clock.left;
+  // Zmiana w polu tekstowym zapada w chwili kliknięcia gdzie indziej. Odświeżenie
+  // panelu czeka wtedy na koniec kliknięcia, żeby nie zniknął klikany przycisk.
+  let down = false, waiting = [];
+  const settle = () => { down = false; waiting.splice(0).forEach(fn => fn()); };
+  const typed = fn => down ? waiting.push(fn) : fn();
+  addEventListener("pointerdown", () => { down = true; }, true);
+  addEventListener("click", settle, true);
+  addEventListener("pointerup", () => setTimeout(settle, 50), true);
+  addEventListener("pointercancel", settle, true);
   try {
     const saved = JSON.parse(localStorage.getItem(KEY));
     if (saved && saved.q <= LAST) state = { ...state, ...saved };
   } catch { /* brak zapisu lub zablokowana pamięć przeglądarki */ }
 
-  function send() { if (board && !board.closed) board.postMessage({ familiada: "view", view: publicView(state) }, "*"); }
+  function send() { if (board && !board.closed) board.postMessage({ familiada: "view", view: publicView(state, seconds()) }, "*"); }
   function act(name, arg) {
     const before = JSON.stringify(state);
     ACTIONS[name](state, arg);
     if (JSON.stringify(state) === before) return;
     past.push(before); if (past.length > 200) past.shift();
     if (name === "reveal" || name === "strike") Sound[name]();
+    if (name === "next") finalSound();
+    if (["final", "leave", "step", "reset"].includes(name)) setClock(fullTime());
     render();
   }
-  function undo() { if (past.length) { state = JSON.parse(past.pop()); render(); } }
+  function finalSound() {
+    const f = state.final, p = player(f), n = f.shown[p];
+    if (n % 2) return Sound.show();
+    const pts = f.cells[p][n / 2 - 1][1], sum = finalSum(f);
+    if (pts) Sound.reveal(); else Sound.strike();
+    if (sum >= FINAL_GOAL && sum - pts < FINAL_GOAL) Sound.win();
+  }
+  function setClock(left, run) {
+    clearInterval(clock.id);
+    clock = { left, end: run ? Date.now() + left * 1000 : 0, id: 0 };
+    if (run) clock.id = setInterval(() => {
+      if (!seconds()) { setClock(0); Sound.time(); render(); } else { $(".clock").textContent = seconds(); send(); }
+    }, 100);
+  }
+  function undo() { if (past.length) { 
+    const step = state.final && state.final.step;
+    state = JSON.parse(past.pop());
+    if ((state.final && state.final.step) !== step) setClock(fullTime());
+    render();
+  } }
 
   $(".open").onclick = () => {
     const w = window.open(location.href.split("#")[0] + "#tablica", "familiada-tablica", "popup,width=1280,height=720");
@@ -479,14 +584,15 @@ function runHost() {
   $(".pick").onchange = e => { act("goto", +e.target.value); e.target.blur(); };
   $(".mult").onchange = e => { act("mult", +e.target.value); e.target.blur(); };
   $(".undo").onclick = undo;
+  $(".fin").onclick = () => act(state.final ? "leave" : "final");
   $(".ttl").onclick = () => act("title");
   $(".reset").onclick = () => act("reset");
   const sound = () => { $(".snd").textContent = Sound.muted ? "Włącz dźwięk" : "Wycisz dźwięk"; };
   $(".snd").onclick = () => { Sound.muted = !Sound.muted; sound(); };
   sound();
   const teams = [0, 1].map(t => {
-    const name = el("input", { maxLength: 24, onchange: e => act("name", [t, e.target.value]) });
-    const score = el("input", { type: "number", min: 0, max: 9999, onchange: e => act("score", [t, +e.target.value]) });
+    const name = el("input", { maxLength: 24, onchange: e => typed(() => act("name", [t, e.target.value])) });
+    const score = el("input", { type: "number", min: 0, max: 9999, onchange: e => typed(() => act("score", [t, +e.target.value])) });
     const x = el("div", { className: "x" });
     const box = el("div", { className: "team" }, el("label", {}, "Nazwa drużyny", name), el("label", {}, "Punkty", score), x);
     $(".teams").append(box);
@@ -495,10 +601,64 @@ function runHost() {
   addEventListener("keydown", e => {
     if (e.ctrlKey || e.metaKey || e.altKey || e.repeat || /INPUT|SELECT/.test(e.target.tagName)) return;
     const k = e.key.toLowerCase();
-    if (k >= "1" && k <= "6") act("reveal", k - 1);
+    if (k === "z") undo();
+    else if (state.final) { if (k === "d" && !state.title) act("next"); }
+    else if (k >= "1" && k <= "6") act("reveal", k - 1);
     else if (k === "x") act("strike");
-    else if (k === "z") undo();
   });
+
+  const answer = (i, text, pts) => {
+    if (repeated(state.final, i, text.trim().toUpperCase())) { Sound.strike(); render(); $(".final .now p").textContent = "Ta odpowiedź już padła. Poproś o inną."; }
+    else act("cell", [i, text, pts]);
+  };
+  const frows = FINAL.map((q, i) => {
+    const chips = q.odpowiedzi.map(a => el("button", { textContent: `${a[0]} ${a[1]}`, onclick: () => answer(i, a[0], a[1]) }));
+    const input = el("input", { maxLength: FINAL_MAX, placeholder: "Inna, 0 pkt", onchange: e => typed(() => {
+      const t = e.target.value.trim().toUpperCase(), known = q.odpowiedzi.find(a => a[0] === t);
+      if (state.final && t) answer(i, t, known ? known[1] : 0);
+    }) });
+    input.setAttribute("aria-label", `Inna odpowiedź na pytanie ${i + 1}`);
+    // Enter przenosi do następnego pytania
+    input.onkeydown = e => { if (e.key === "Enter") (frows[i + 1] ? frows[i + 1].input : input)[frows[i + 1] ? "focus" : "blur"](); };
+    const got = el("div", { className: "got" });
+    $(".frows").append(el("li", {}, el("div", { className: "fq", textContent: `${i + 1}. ${q.pytanie}` }), el("div", { className: "row" }, ...chips, input), got));
+    return { chips, input, got };
+  });
+
+  function renderFinal() {
+    const f = state.final, p = player(f), other = 1 - p, sum = finalSum(f), n = f.shown[p];
+    const b = (text, cls, fn) => el("button", { textContent: text, className: cls, onclick: fn });
+    const go = (left, run) => () => { Sound.muted || Sound.ready(); setClock(left, run); render(); };
+    const back = b("Pokaż planszę", "go", () => act("start"));
+    let text, buttons;
+    if (state.title) { text = "Na tablicy jest ekran tytułowy."; buttons = [back]; }
+    else if (f.step % 2 === 0) {
+      const full = FINAL_TIME[p], on = clock.end > 0;
+      text = on ? "Czytaj pytania i zaznaczaj odpowiedzi." : seconds() === 0 ? "Koniec czasu. Uzupełnij odpowiedzi i przejdź do odsłaniania."
+        : p ? "Zaproś drugiego gracza. Odpowiedzi pierwszego są zasłonięte na tablicy." : "Drugi gracz wychodzi z pokoju. Gdy pierwszy jest gotowy, włącz czas.";
+      buttons = [on ? b("Zatrzymaj czas", "", go(seconds(), false)) : b(seconds() === full ? `Start: ${full} sekund` : "Czas od nowa", seconds() === full ? "go" : "", go(full, true)),
+        b("Przejdź do odsłaniania", !on && seconds() !== full ? "go" : "", () => act("step"))];
+      if (on) buttons[0].onclick = () => go(seconds(), false)();
+    } else {
+      const done = n === 10;
+      text = !done ? `Odsłaniaj po kolei. Teraz: ${n % 2 ? "punkty" : "odpowiedź"}, pytanie ${(n >> 1) + 1}.`
+        : p === 0 ? `Gracz 1 zdobył ${sum} pkt.` : sum >= FINAL_GOAL ? `Wygrana! Razem ${sum} pkt.` : `Koniec finału. Razem ${sum} pkt, do wygranej zabrakło ${FINAL_GOAL - sum}.`;
+      buttons = !done ? [b("Odsłoń (D)", "go", () => act("next"))] : p === 0 ? [b("Teraz gracz 2", "go", () => act("step"))] : [];
+    }
+    $(".final .q").textContent = `Finał, gracz ${p + 1}`;
+    $(".final .now p").textContent = text;
+    $(".final .acts").replaceChildren(...buttons, el("button", { textContent: "Cofnij (Z)", disabled: !past.length, onclick: undo }));
+    $(".clock").textContent = seconds(); $(".clock").hidden = f.step % 2 === 1;
+    frows.forEach((r, i) => {
+      const [t, pts] = f.cells[p][i], list = FINAL[i].odpowiedzi;
+      r.chips.forEach((c, k) => {
+        c.classList.toggle("on", list[k][0] === t);
+        c.classList.toggle("used", repeated(f, i, list[k][0]));
+      });
+      r.input.value = t && !list.some(a => a[0] === t) ? t : "";
+      r.got.textContent = (t ? `Zapisano: ${t}, ${pts} pkt.` : "Brak odpowiedzi.") + (p ? ` Gracz 1: ${f.cells[other][i][0] || "brak"}.` : "");
+    });
+  }
 
   function guide() {
     const s = state, n = s.names, b = (text, cls, name, arg) => el("button", { textContent: text, className: cls, onclick: () => act(name, arg) });
@@ -519,9 +679,12 @@ function runHost() {
   function render() {
     const s = state, v = publicView(s);
     try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { /* gra działa też bez zapisu */ }
+    $(".final").hidden = !s.final; $(".round").hidden = !!s.final;
+    $(".fin").textContent = s.final ? "Wróć do rund" : "Finał";
+    if (s.final) renderFinal();
     $(".pick").value = s.q; $(".mult").value = s.mult; $(".mult").disabled = s.phase === "done";
     $(".undo").disabled = !past.length;
-    $(".q").textContent = PYTANIA[s.q].pytanie;
+    $(".round .q").textContent = PYTANIA[s.q].pytanie;
     $(".answers").replaceChildren(...PYTANIA[s.q].odpowiedzi.map((a, i) => {
       const up = s.revealed.includes(i);
       return el("li", {}, el("button", { className: up ? "up" : "", disabled: up || s.title, onclick: () => act("reveal", i) },
@@ -529,7 +692,7 @@ function runHost() {
         el("span", { className: "state", textContent: up ? "odsłonięta" : "" }), el("span", { className: "pts", textContent: a[1] })));
     }));
     const [text, buttons] = guide();
-    $(".now p").textContent = text; $(".acts").replaceChildren(...buttons);
+    $(".round .now p").textContent = text; $(".round .acts").replaceChildren(...buttons);
     teams.forEach((t, i) => {
       t.name.value = s.names[i]; t.score.value = s.scores[i];
       t.box.classList.toggle("active", v.active === i);
@@ -540,6 +703,7 @@ function runHost() {
     preview.show(mainBitmap(v), true);
     send();
   }
+  clock.left = fullTime();
   render(); link();
 }
 
